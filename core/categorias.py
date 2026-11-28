@@ -1,7 +1,6 @@
 """Taxonomia de categorias de QCUTE + asignacion automatica + memoria de correcciones."""
 from __future__ import annotations
 
-import json
 import re
 from pathlib import Path
 
@@ -12,7 +11,6 @@ from .extractor import normalizar
 
 DATA = Path(__file__).resolve().parents[1] / "data"
 ARCHIVO_TAXONOMIA = DATA / "categorias.xlsx"
-ARCHIVO_MEMORIA = DATA / "memoria_categorias.json"
 
 
 # ---------------------------------------------------------------------------
@@ -142,20 +140,22 @@ _REGLAS = [(re.compile(p), c, s) for p, c, s in REGLAS]
 # Memoria: referencia -> categoria elegida por el usuario (aprende de las correcciones)
 # ---------------------------------------------------------------------------
 def cargar_memoria() -> dict[str, list[str]]:
+    from .almacen import obtener_almacen
     try:
-        return json.loads(ARCHIVO_MEMORIA.read_text(encoding="utf-8"))
-    except Exception:  # noqa: BLE001
+        return obtener_almacen().leer_memoria()
+    except Exception:  # noqa: BLE001  (sin conexion: se trabaja sin memoria)
         return {}
 
 
 def guardar_memoria(nuevas: dict[str, tuple[str, str]]) -> None:
-    mem = cargar_memoria()
-    for ref, (c, s) in nuevas.items():
-        if ref and c != SIN_CATEGORIA[0]:
-            mem[normalizar(ref)] = [c, s]
+    from .almacen import obtener_almacen
+    limpias = {normalizar(ref): [c.strip(), s.strip()] for ref, (c, s) in nuevas.items()
+               if ref and c.strip() != SIN_CATEGORIA[0]}
+    if not limpias:
+        return
     try:
-        ARCHIVO_MEMORIA.write_text(json.dumps(mem, ensure_ascii=False, indent=1), encoding="utf-8")
-    except OSError:
+        obtener_almacen().guardar_memoria(limpias)
+    except Exception:  # noqa: BLE001
         pass
 
 
@@ -172,7 +172,8 @@ def _exacto(taxonomia: dict | None, c: str, sub: str) -> tuple[str, str] | None:
 
 
 def categorizar(nombre: str, referencia: str = "", taxonomia: dict | None = None,
-                memoria: dict | None = None, proveedor: str = "") -> tuple[str, str]:
+                memoria: dict | None = None, proveedor: str = "",
+                defecto_por_marca: dict | None = None) -> tuple[str, str]:
     if memoria and referencia and normalizar(referencia) in memoria:
         c, s = memoria[normalizar(referencia)]
         return _exacto(taxonomia, c, s) or (c, s)
@@ -182,8 +183,9 @@ def categorizar(nombre: str, referencia: str = "", taxonomia: dict | None = None
             r = _exacto(taxonomia, c, s)
             if r:
                 return r
-    if proveedor in CATEGORIA_POR_PROVEEDOR:
-        r = _exacto(taxonomia, *CATEGORIA_POR_PROVEEDOR[proveedor])
+    defectos = CATEGORIA_POR_PROVEEDOR if defecto_por_marca is None else defecto_por_marca
+    if proveedor in defectos:
+        r = _exacto(taxonomia, *defectos[proveedor])
         if r:
             return r
     return SIN_CATEGORIA

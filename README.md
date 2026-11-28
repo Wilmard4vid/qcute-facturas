@@ -1,8 +1,8 @@
 # QCUTE · Facturas a plantilla
 
 App web con inicio de sesión para convertir facturas, remisiones y cuentas de cobro de **cualquier
-proveedor** (PDF o foto) en el Excel de la plantilla QCUTE: 16 columnas, una fila-título por factura,
-cantidades en `CC_ADMARRECIFES`, `CC_ADMLA30STAMTA` y `CC_ADMPSOLQUILLA`.
+proveedor** (PDF o foto) en el Excel de la plantilla QCUTE: 16 columnas, cantidades en
+`CC_ADMARRECIFES`, `CC_ADMLA30STAMTA` y `CC_ADMPSOLQUILLA`.
 
 ## Cómo funciona
 
@@ -12,8 +12,38 @@ cantidades en `CC_ADMARRECIFES`, `CC_ADMLA30STAMTA` y `CC_ADMPSOLQUILLA`.
    proveedor, categoría/subcategoría, referencia, nombre, cantidad y costo.
 4. **Verificación automática**: compara `costo × cantidad` con el total impreso en la factura
    (✅ Cuadra / ⚠️ Diferencia). Avisa productos sin referencia, sin categoría o sin local.
-5. **Descargar Excel**. Hoja `Consolidado` (formato de la plantilla) + hoja `Verificacion` aparte.
+5. **Unificación**: las facturas de los tres locales se juntan **sin repetir referencias**.
+   Si ENG001 llega con 5 unidades en un local, 3 en otro y 8 en el tercero, queda **una sola fila**
+   con 5 / 3 / 8 en la columna de cada local y Total 16. En pantalla se ve la tabla unificada con buscador.
+6. **Descargar Excel** con cuatro hojas:
+   * `Consolidado`: formato exacto de la plantilla (16 columnas), una fila por producto.
+     En la barra lateral se puede volver al formato anterior (“una sección por factura”).
+   * `Unificado`: referencia, nombre, cantidad por local, **TOTAL** y de qué facturas salió.
+   * `Detalle por factura`: cada línea tal como vino, con la **descripción original del proveedor**.
+   * `Verificacion`: suma de cada factura contra el total impreso.
    Al descargar, la app recuerda las categorías que corregiste para la próxima vez.
+
+### Reglas de la unificación
+
+* Misma referencia + misma marca = un producto (no importan mayúsculas ni espacios: `eng 001` = `ENG001`).
+* Si una misma factura trae la misma referencia con descripciones distintas (p. ej. tonos 00, 01, 02),
+  se tratan como **variantes** y no se mezclan.
+* Si la misma referencia llega con costos distintos, se usa el costo con más unidades y se muestra un aviso.
+* Misma referencia con marcas distintas: quedan separadas y se avisa.
+
+### Nombres cortos
+
+El nombre del producto se arma como **Artículo - Marca - Referencia**, por ejemplo
+`Camiseta Dama - Engol - ENG001`. El artículo se propone solo a partir de la descripción del proveedor
+y se puede corregir en la columna “Artículo (nombre corto)”. La descripción completa se conserva en
+su propia columna y en la hoja `Detalle por factura`.
+
+### Marcas
+
+En la pestaña **🏷️ Marcas** se ven las marcas registradas, se agregan nuevas (con otros nombres
+con los que aparecen en las facturas y, si se quiere, una categoría por defecto), se editan y se
+desactivan. Las marcas no se borran, solo se desactivan, para no perder historial. No se permiten
+marcas repetidas. En cada factura se elige la marca en una lista, o se crea una nueva con el botón **＋**.
 
 ### Cómo lee las facturas
 
@@ -44,6 +74,32 @@ y se completan a mano en la tabla.
 
 `packages.txt` instala Tesseract (OCR) automáticamente en Streamlit Cloud.
 Alternativa: el `Dockerfile` sirve para Render, Railway o un servidor propio.
+
+## Guardar marcas de forma permanente (Supabase, opcional y gratis)
+
+Sin configurar nada, las marcas y categorías aprendidas se guardan en `data/`. En Streamlit Cloud esos
+archivos **se reinician** cuando la app se reinicia o se actualiza. Para que no se pierdan:
+
+1. Crea un proyecto en <https://supabase.com> (plan gratis).
+2. **SQL Editor** → pega y ejecuta `supabase/schema.sql` (crea las tablas y carga las marcas iniciales;
+   se puede ejecutar varias veces sin borrar nada).
+3. **Project Settings → API**: copia la URL del proyecto y la clave **secreta** (service_role / `sb_secret_…`).
+4. En los secretos de la app agrega:
+
+```toml
+SUPABASE_URL = "https://xxxxxxxx.supabase.co"
+SUPABASE_KEY = "sb_secret_..."
+```
+
+La pestaña Marcas muestra dónde se están guardando. La clave secreta solo va en los secretos,
+nunca en el código.
+
+## Pruebas
+
+```bash
+pip install pytest
+pytest tests/test_cambios.py
+```
 
 ## Crear usuarios
 

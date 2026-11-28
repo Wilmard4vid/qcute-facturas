@@ -7,14 +7,18 @@ import re
 import pandas as pd
 
 from .categorias import categorizar
-from .excel import Bloque, Fila
+from .excel import Bloque
 from .extractor import Documento, extraer, normalizar
+from .marcas import canonico
+from .nombres import articulo_corto
+from .unificar import LineaFactura
 
 TIPOS = [("CUENTA DE COBRO", "CUENTA DE COBRO"), ("ORDEN DE DESPACHO", "ORDEN DE DESPACHO"),
          ("ORDEN DE PEDIDO", "ORDEN DE PEDIDO"), ("COTIZACION", "COTIZACION"), ("COTI-", "COTIZACION"),
          ("REMISION", "REMISION"), ("REM #", "REMISION"), ("FACTURA", "FACTURA"), ("ESTIMADO", "ESTIMADO")]
 
-COLS_TABLA = ["categoria", "sub_categoria", "referencia", "nombre", "cantidad", "costo"]
+# columnas de la tabla editable de cada factura
+COLS_TABLA = ["categoria", "sub_categoria", "referencia", "articulo", "marca", "cantidad", "costo", "descripcion"]
 
 
 def detectar_tipo_y_numero(texto: str, archivo: str) -> tuple[str, str]:
@@ -45,21 +49,24 @@ def titulo_bloque(tipo: str, numero: str, proveedor: str, local: str | None, n: 
     return " — ".join(partes) + f"  ({n} productos, {u} unidades)"
 
 
-def documento_a_tabla(doc: Documento, taxonomia: dict, memoria: dict) -> pd.DataFrame:
-    """Une lineas repetidas (misma referencia, nombre y costo) y asigna categoria."""
+def documento_a_tabla(doc: Documento, taxonomia: dict, memoria: dict, marca: str | None = None,
+                      defecto_por_marca: dict | None = None) -> pd.DataFrame:
+    """Lineas de la factura -> tabla editable. Une lineas repetidas (misma referencia, descripcion y
+    costo), asigna categoria y arma el nombre corto (articulo). La descripcion original se conserva."""
+    marca = canonico(marca if marca is not None else doc.proveedor)
     filas: dict[tuple, dict] = {}
     for it in doc.items:
         k = (it.referencia.upper(), normalizar(it.nombre), round(it.costo, 2))
         if k in filas:
             filas[k]["cantidad"] += it.cantidad
             continue
-        cat, sub = categorizar(it.nombre, it.referencia, taxonomia, memoria, doc.proveedor)
+        cat, sub = categorizar(it.nombre, it.referencia, taxonomia, memoria, marca, defecto_por_marca)
         ref = it.referencia.upper() if doc.metodo == "ocr" else it.referencia
         filas[k] = {"categoria": cat.strip(), "sub_categoria": sub.strip(), "referencia": ref,
-                    "nombre": it.nombre, "cantidad": it.cantidad, "costo": round(it.costo, 2),
+                    "articulo": articulo_corto(it.nombre, marca, ref), "marca": marca,
+                    "cantidad": it.cantidad, "costo": round(it.costo, 2), "descripcion": it.nombre,
                     "ean": it.ean}
-    df = pd.DataFrame(list(filas.values()), columns=COLS_TABLA + ["ean"])
-    return df
+    return pd.DataFrame(list(filas.values()), columns=COLS_TABLA + ["ean"])
 
 
 def texto_exacto(taxonomia: dict | None, cat: str, sub: str) -> tuple[str, str]:
@@ -73,31 +80,41 @@ def texto_exacto(taxonomia: dict | None, cat: str, sub: str) -> tuple[str, str]:
     return cat, sub
 
 
-def tabla_a_bloque(df: pd.DataFrame, *, titulo: str, marca: str, local: str, sumar_iva: bool,
-                   archivo: str = "", proveedor: str = "", total_impreso: int | None = None,
-                   taxonomia: dict | None = None) -> Bloque:
-    filas = []
+def tabla_a_lineas(df: pd.DataFrame, *, archivo: str, local: str, sumar_iva: bool, marca_defecto: str = "",
+                   taxonomia: dict | None = None) -> list[LineaFactura]:
+    lineas = []
     for _, r in df.iterrows():
         try:
             q = float(r.get("cantidad") or 0)
             costo = float(r.get("costo") or 0)
         except (TypeError, ValueError):
             continue
-        if q <= 0 and not str(r.get("nombre") or "").strip():
+        ref = str(r.get("referencia") or "").strip()
+        desc = str(r.get("descripcion") or "").strip()
+        articulo = str(r.get("articulo") or "").strip()
+        if q <= 0 and not (ref or articulo):
             continue
         if sumar_iva:
             costo = round(costo * 1.19, 2)
+        marca = canonico(r.get("marca") or marca_defecto)
         cat, sub = texto_exacto(taxonomia, str(r.get("categoria") or "SIN CATEGORIZAR"),
                                 str(r.get("sub_categoria") or "SIN CATEGORIZAR"))
-        filas.append(Fila(categoria=cat, sub_categoria=sub,
-                          nombre=str(r.get("nombre") or "").strip(),
-                          referencia=str(r.get("referencia") or "").strip(),
-                          marca=marca, costo=costo, cantidades={local: q},
-                          ean=str(r.get("ean") or "") if "ean" in df.columns else ""))
+        lineas.append(LineaFactura(archivo=archivo, local=local, referencia=ref, descripcion=desc or articulo,
+                                   articulo=articulo or articulo_corto(desc, marca, ref), marca=marca,
+                                   categoria=cat, sub_categoria=sub, costo=costo, cantidad=q,
+                                   ean=str(r.get("ean") or "") if "ean" in df.columns else ""))
+    return lineas
+
+
+def tabla_a_bloque(df: pd.DataFrame, *, titulo: str, marca: str, local: str, sumar_iva: bool,
+                   archivo: str = "", proveedor: str = "", total_impreso: int | None = None,
+                   taxonomia: dict | None = None) -> Bloque:
+    lineas = tabla_a_lineas(df, archivo=archivo, local=local, sumar_iva=sumar_iva, marca_defecto=marca,
+                            taxonomia=taxonomia)
     total = None
     if total_impreso is not None:
         total = round(total_impreso * 1.19) if sumar_iva else total_impreso
-    return Bloque(titulo=titulo, filas=filas, archivo=archivo, proveedor=proveedor, local=local,
+    return Bloque(titulo=titulo, lineas=lineas, archivo=archivo, proveedor=proveedor or marca, local=local,
                   total_impreso=total)
 
 
@@ -115,11 +132,14 @@ def problemas_tabla(df: pd.DataFrame, taxonomia: dict) -> list[str]:
              if str(r.categoria).strip() in tax and str(r.sub_categoria).strip() not in tax[str(r.categoria).strip()]]
     if malas:
         avisos.append(f"{len(malas)} subcategoria(s) que no pertenecen a su categoria")
-    rep = df.groupby(df["referencia"].astype(str).str.upper())["nombre"].nunique()
+    sin_marca = df[df["marca"].fillna("").astype(str).str.strip() == ""] if "marca" in df.columns else []
+    if len(sin_marca):
+        avisos.append(f"{len(sin_marca)} producto(s) sin marca")
+    rep = df.groupby(df["referencia"].astype(str).str.upper())["descripcion"].nunique()
     rep = rep[(rep > 1) & (rep.index != "")]
     if len(rep):
-        avisos.append("misma referencia con nombres distintos: " + ", ".join(rep.index[:5]) +
-                      " (tu sistema puede necesitar referencias unicas)")
+        avisos.append("misma referencia con descripciones distintas (se tratan como variantes, p. ej. tonos): "
+                      + ", ".join(rep.index[:5]))
     return avisos
 
 

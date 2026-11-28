@@ -1,0 +1,176 @@
+[
+ {
+  "creado_en": "2026-11-28T17:00:07+00:00",
+  "nombre": "ANI-K",
+  "alias": [
+   "KOPPED"
+  ],
+  "activa": true,
+  "categoria_defecto": null
+ },
+ {
+  "creado_en": "2026-11-28T17:00:07+00:00",
+  "nombre": "BAMBELLA",
+  "alias": [],
+  "activa": true,
+  "categoria_defecto": null
+ },
+ {
+  "creado_en": "2026-11-28T17:00:07+00:00",
+  "nombre": "CAPRICHOS",
+  "alias": [
+   "CAPRICHOS MAKEUP"
+  ],
+  "activa": true,
+  "categoria_defecto": null
+ },
+ {
+  "creado_en": "2026-11-28T17:00:07+00:00",
+  "nombre": "DAY COLORS",
+  "alias": [],
+  "activa": true,
+  "categoria_defecto": null
+ },
+ {
+  "creado_en": "2026-11-28T17:00:07+00:00",
+  "nombre": "DULCERIA LOS PARAGUITAS",
+  "alias": [
+   "PARAGUITAS"
+  ],
+  "activa": true,
+  "categoria_defecto": [
+   "HOGAR",
+   "DULCES"
+  ]
+ },
+ {
+  "creado_en": "2026-11-28T17:00:07+00:00",
+  "nombre": "ENGOL",
+  "alias": [
+   "LUNA BARRANQUILLA"
+  ],
+  "activa": true,
+  "categoria_defecto": null
+ },
+ {
+  "creado_en": "2026-11-28T17:00:07+00:00",
+  "nombre": "FREDY BUSTAMANTE",
+  "alias": [
+   "BUSTAMANTE"
+  ],
+  "activa": true,
+  "categoria_defecto": null
+ },
+ {
+  "creado_en": "2026-11-28T17:00:07+00:00",
+  "nombre": "GLASEYIS",
+  "alias": [],
+  "activa": true,
+  "categoria_defecto": [
+   "ACCESORIOS BELLEZA",
+   "GAFAS"
+  ]
+ },
+ {
+  "creado_en": "2026-11-28T17:00:07+00:00",
+  "nombre": "HADARA",
+  "alias": [],
+  "activa": true,
+  "categoria_defecto": null
+ },
+ {
+  "creado_en": "2026-11-28T17:00:07+00:00",
+  "nombre": "IMPORTADORA DE BELLEZA",
+  "alias": [],
+  "activa": true,
+  "categoria_defecto": null
+ },
+ {
+  "creado_en": "2026-11-28T17:00:07+00:00",
+  "nombre": "LOREAL",
+  "alias": [
+   "L'OREAL"
+  ],
+  "activa": true,
+  "categoria_defecto": null
+ },
+ {
+  "creado_en": "2026-11-28T17:00:07+00:00",
+  "nombre": "LOVERS",
+  "alias": [],
+  "activa": true,
+  "categoria_defecto": [
+   "JUGUETES",
+   "PELUCHES"
+  ]
+ },
+ {
+  "creado_en": "2026-11-28T17:00:07+00:00",
+  "nombre": "MAFFICK",
+  "alias": [
+   "AVENTURINA"
+  ],
+  "activa": true,
+  "categoria_defecto": null
+ },
+ {
+  "creado_en": "2026-11-28T17:00:07+00:00",
+  "nombre": "MAKASTORE",
+  "alias": [],
+  "activa": true,
+  "categoria_defecto": null
+ },
+ {
+  "creado_en": "2026-11-28T17:00:07+00:00",
+  "nombre": "MALU",
+  "alias": [],
+  "activa": true,
+  "categoria_defecto": null
+ },
+ {
+  "creado_en": "2026-11-28T17:00:07+00:00",
+  "nombre": "MAQUILLAJE SYS",
+  "alias": [],
+  "activa": true,
+  "categoria_defecto": null
+ },
+ {
+  "creado_en": "2026-11-28T17:00:07+00:00",
+  "nombre": "PANDA MEDELLIN",
+  "alias": [],
+  "activa": true,
+  "categoria_defecto": null
+ },
+ {
+  "creado_en": "2026-11-28T17:00:07+00:00",
+  "nombre": "RYOMED",
+  "alias": [],
+  "activa": true,
+  "categoria_defecto": null
+ },
+ {
+  "creado_en": "2026-11-28T17:00:07+00:00",
+  "nombre": "SAMY",
+  "alias": [
+   "COSMETICOS SAMY"
+  ],
+  "activa": true,
+  "categoria_defecto": null
+ },
+ {
+  "creado_en": "2026-11-28T17:00:07+00:00",
+  "nombre": "SANTUS",
+  "alias": [
+   "ERIKA MARIA GIRALDO"
+  ],
+  "activa": true,
+  "categoria_defecto": null
+ },
+ {
+  "creado_en": "2026-11-28T17:00:07+00:00",
+  "nombre": "SH MAQUILLAJE",
+  "alias": [],
+  "activa": true,
+  "categoria_defecto": null
+ }
+]

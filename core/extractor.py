@@ -212,7 +212,7 @@ def leer_linea(linea: str) -> Item | None:
                             score = (it * 10) - abs(it - ip) - (5 if con_iva else 0) \
                                 - (3 if q != int(q) else 0) - (2 if iq > ip else 0) \
                                 + (8 if p == int(p) and t == int(t) else 0) + (4 if p >= 50 else 0) \
-                                - (25 if iq == 0 else 0) + (3 if ip == iq + 1 else 0) \
+                                - (25 if iq == 0 else 0) + (3 if t >= 1000 else 0) + (3 if ip == iq + 1 else 0) \
                                 - (6 if toks[iq].startswith("0") and len(toks[iq]) > 1 and "." not in toks[iq] else 0)
                             if mejor is None or score > mejor[0]:
                                 mejor = (score, iq, ip, it, q, p, t, con_iva)
@@ -229,6 +229,8 @@ def leer_linea(linea: str) -> Item | None:
     # numero de item consecutivo al inicio (1, 2, 3...) seguido de un codigo
     if len(pre) > 1 and re.fullmatch(r"\d{1,3}", pre[0][1]) and (es_codigo(pre[1][1]) or len(pre) > 2):
         pre = pre[1:]
+    elif len(pre) > 1 and re.fullmatch(r"[A-Za-z]{1,2}[:.;,]", toks[pre[0][0]]) and es_codigo(pre[1][1]):
+        pre = pre[1:]  # numero de item mal leido por el OCR ("d:" en vez de "1")
     ean = ""
     i_ref = None
     if re.fullmatch(r"\d{12,14}", pre[0][1]):                     # EAN al inicio
@@ -302,6 +304,12 @@ def detectar_local(texto: str, archivo: str) -> str | None:
 
 
 def detectar_proveedor(texto: str, archivo: str) -> str:
+    """Busca la marca en la lista dinamica de marcas; si no esta disponible, usa config.PROVEEDORES."""
+    try:
+        from .marcas import detectar
+        return detectar(texto, archivo)
+    except Exception:  # noqa: BLE001
+        pass
     t = normalizar(texto[:3000]) + " " + normalizar(archivo)
     for clave, marca in config.PROVEEDORES.items():
         if re.search(r"(?<![A-Z])" + re.escape(normalizar(clave)) + r"(?![A-Z])", t):

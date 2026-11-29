@@ -11,7 +11,7 @@ import os
 import re
 
 from . import config
-from .extractor import EXT_IMAGEN, Documento, Item, detectar_local, detectar_proveedor, limpiar_nombre
+from .extractor import EXT_IMAGEN, Documento, Item, a_unidades, detectar_local, detectar_proveedor, limpiar_nombre
 
 MODELO_POR_DEFECTO = "claude-sonnet-5-5"
 
@@ -26,7 +26,8 @@ colombianos para la empresa QCUTE. Lee el documento y devuelve SOLO un JSON vali
   "items": [
     {{"referencia": "codigo del producto tal cual (\\"\\" si no tiene)",
       "nombre": "descripcion del producto",
-      "cantidad": numero,
+      "cantidad": numero (tal como aparece en la factura),
+      "unidad": "unidad de la linea tal como aparece: UN, DOC, DZ, CAJA... (\"\" si no dice)",
       "costo": numero (precio unitario SIN IVA si la factura lo discrimina),
       "total": numero (valor total de la linea tal como aparece)}}
   ]
@@ -35,6 +36,8 @@ colombianos para la empresa QCUTE. Lee el documento y devuelve SOLO un JSON vali
 Reglas:
 - Transcribe TODAS las lineas de producto, en el orden en que aparecen. No inventes lineas.
 - Los montos estan en pesos colombianos: "4.500" y "4,500" significan cuatro mil quinientos.
+- NO conviertas docenas: si la linea dice DOC con cantidad 1, devuelve cantidad 1, unidad "DOC" y el precio
+  de la docena; el programa hace la conversion a unidades.
 - Respeta las correcciones escritas a mano sobre el documento (numeros tachados o reescritos).
 - El local: "ARRECIFE" (CC Arrecife, Rodadero, Santa Marta), "LA 30" (Maka La 30, Santa Marta),
   "PLAZA DEL SOL" (CC Plaza del Sol, Soledad / Barranquilla, local 176A).
@@ -102,10 +105,11 @@ def interpretar_respuesta(nombre: str, texto: str) -> Documento:
             continue
         if not p and t:
             p = t / q
-        items.append(Item(referencia=str(it.get("referencia") or "").strip(),
-                          nombre=limpiar_nombre(str(it.get("nombre") or "")),
-                          cantidad=q, costo=p, total=t or q * p,
-                          total_con_iva=bool(t) and abs(t - q * p * 1.19) < abs(t - q * p)))
+        items.append(a_unidades(Item(referencia=str(it.get("referencia") or "").strip(),
+                                     nombre=limpiar_nombre(str(it.get("nombre") or "")),
+                                     cantidad=q, costo=p, total=t or q * p,
+                                     total_con_iva=bool(t) and abs(t - q * p * 1.19) < abs(t - q * p)),
+                                str(it.get("unidad") or "")))
     local = data.get("local")
     local = local if local in config.LOCALES else detectar_local("", nombre)
     proveedor = detectar_proveedor(str(data.get("proveedor") or ""), nombre) or \

@@ -31,6 +31,13 @@ proveedor** (PDF o foto) en el Excel de la plantilla QCUTE: 16 columnas, cantida
 * Si la misma referencia llega con costos distintos, se usa el costo con más unidades y se muestra un aviso.
 * Misma referencia con marcas distintas: quedan separadas y se avisa.
 
+### Docenas
+
+Si la unidad de una línea dice `DOC`, `DZ` o `DOCENA`, la app la pasa a unidades: `1 DOC` a $17.808
+queda como **12 unidades a $1.484**. El total de la línea no cambia, así que la factura sigue cuadrando.
+La descripción guarda la constancia (`[factura: 1 DOC → 12 und]`) y la app muestra un aviso.
+Las líneas en `UN` o sin unidad no se tocan.
+
 ### Nombres cortos
 
 El nombre del producto se arma como **Artículo - Marca - Referencia**, por ejemplo

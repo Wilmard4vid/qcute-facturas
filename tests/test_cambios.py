@@ -7,6 +7,7 @@ import json
 import sys
 from pathlib import Path
 
+import os
 import pytest
 from openpyxl import load_workbook
 
@@ -244,3 +245,43 @@ def test_backend_supabase_con_servidor_simulado():
     assert "NUEVA MODA" in marcas.nombres(almacen=alm) and "ENGOL" in marcas.nombres(almacen=alm)
     alm.guardar_memoria({"ENG001": ["HOGAR", "MEDIAS"]})
     assert alm.leer_memoria() == {"ENG001": ["HOGAR", "MEDIAS"]}
+
+
+# ---------------- Docenas -> unidades ----------------
+from core.extractor import leer_linea  # noqa: E402
+
+PDF_DOCENAS = "/mnt/user-data/attachments/2a8536d2-6742-5758-804a-300c2b422b6d/f9d73cc4-QCUTE_-_LA_30.pdf"
+
+
+@pytest.mark.parametrize("linea,q,p", [
+    ("PIN-4995 PINZA DOC 1 17,808.00 17,808", 12, 1484),        # unidad antes de la cantidad
+    ("PIN-1 PINZA 2 DOC 24.000 48.000", 24, 2000),               # unidad despues de la cantidad
+    ("PIN-2 PINZA 3DZ 12.000 36.000", 36, 1000),                 # pegada a la cantidad
+    ("BO-2309 BOLSO UN 6 23,000.00 138,000", 6, 23000),          # UN no cambia
+    ("GOR-4401 GORRA 6 10,000.00 60,000", 6, 10000),             # sin unidad no cambia
+])
+def test_docenas_se_convierten(linea, q, p):
+    it = leer_linea(linea)
+    assert it.cantidad == q and it.costo == p
+    assert round(it.cantidad * it.costo) == it.total  # el total de la linea no cambia
+
+
+def test_docenas_ia():
+    from core.ia import interpretar_respuesta
+    d = interpretar_respuesta("x.jpg", '{"items":[{"referencia":"PIN-1","nombre":"PINZA","cantidad":1,'
+                                       '"unidad":"DOC","costo":17808,"total":17808},'
+                                       '{"referencia":"BO-1","nombre":"BOLSO","cantidad":2,"unidad":"UN",'
+                                       '"costo":5000,"total":10000}]}')
+    assert (d.items[0].cantidad, d.items[0].costo) == (12, 1484)
+    assert (d.items[1].cantidad, d.items[1].costo) == (2, 5000)
+
+
+@pytest.mark.skipif(not os.path.exists(PDF_DOCENAS), reason="sin la factura de muestra")
+def test_factura_real_con_docenas():
+    from core.procesar import documento_a_tabla, procesar_archivo
+    d = procesar_archivo("QCUTE - LA 30.pdf", open(PDF_DOCENAS, "rb").read(), "reglas")
+    assert d.total_que_cuadra == 374068
+    pin = {i.referencia: (i.cantidad, i.costo) for i in d.items if i.referencia.startswith("PIN")}
+    assert pin == {"PIN-4995": (12, 1484), "PIN-4670": (12, 1855)}
+    t = documento_a_tabla(d, {}, {})
+    assert "1 DOC" in t[t.referencia == "PIN-4995"].descripcion.iloc[0]   # queda constancia

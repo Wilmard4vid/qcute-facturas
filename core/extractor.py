@@ -47,6 +47,7 @@ class Item:
     total: float
     ean: str = ""
     total_con_iva: bool = False  # el total de la linea ya traia IVA
+    empaque: str = ""            # p. ej. "1 DOC" cuando la factura venia por docenas (ya convertido a unidades)
 
 
 @dataclass
@@ -124,7 +125,26 @@ def valores_posibles(tok: str) -> list[float]:
 
 TOKEN_NUM_PEGADO = re.compile(r"^(\d[\d.,]*)([A-Za-z]{2,})$")   # 4.00UNIDAD, 12PCS
 UNIDADES = {"UNIDAD", "UNIDADES", "UND", "UNI", "UN", "UDS", "PCS", "PZ", "DZ", "DOC", "PAQ", "ST",
-            "CJ", "CAJA", "X"}
+            "CJ", "CAJA", "X", "DOCENA", "DOCENAS", "DZN", "DOCS"}
+# unidades de empaque que se convierten a unidades sueltas: cantidad x factor, precio / factor
+FACTOR_EMPAQUE = {"DOC": 12, "DOCS": 12, "DOCENA": 12, "DOCENAS": 12, "DZ": 12, "DZN": 12}
+
+
+def unidad_empaque(texto: str) -> int:
+    """12 si la unidad indicada es docena (DOC, DZ, DOCENA...), 1 en cualquier otro caso."""
+    return FACTOR_EMPAQUE.get(normalizar(str(texto or "")).strip(" .,:;"), 1)
+
+
+def a_unidades(item: "Item", unidad: str) -> "Item":
+    """Convierte una linea vendida por docenas a unidades: 1 DOC a $17.808 -> 12 und a $1.484.
+    El total de la linea no cambia, asi la factura sigue cuadrando."""
+    f = unidad_empaque(unidad)
+    if f > 1 and item.cantidad > 0:
+        q = item.cantidad
+        item.empaque = f"{int(q) if q == int(q) else q} {normalizar(unidad).strip(' .,:;')}"
+        item.cantidad = round(q * f, 4)
+        item.costo = round(item.costo / f, 2)
+    return item
 PALABRAS_NO_PRODUCTO = ("TOTAL", "SUBTOTAL", "IVA", "FIRMA", "NIT", "TELEFONO", "FECHA", "PAGINA",
                         "AUTORIZACION", "RESOLUCION", "CUFE", "DESCUENTO", "RETE", "BASE GRAVABLE",
                         "BASE EXENTA", "SALDO", "CANTIDAD TOTAL", "TOTAL ITEMS", "VALOR EN LETRAS")
@@ -275,8 +295,13 @@ def leer_linea(linea: str) -> Item | None:
             return None
         nombre = ""
 
-    return Item(referencia=ref, nombre=nombre, cantidad=q, costo=p, total=t, ean=ean,
+    item = Item(referencia=ref, nombre=nombre, cantidad=q, costo=p, total=t, ean=ean,
                 total_con_iva=con_iva)
+    # unidad de la linea: la palabra pegada a la cantidad ("DOC 1" o "1 DOC")
+    for j in (iq - 1, iq + 1):
+        if 0 <= j < len(toks) and j not in (ip, it) and unidad_empaque(toks[j]) > 1:
+            return a_unidades(item, toks[j])
+    return item
 
 
 # ---------------------------------------------------------------------------

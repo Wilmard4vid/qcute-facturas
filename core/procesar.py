@@ -62,9 +62,12 @@ def documento_a_tabla(doc: Documento, taxonomia: dict, memoria: dict, marca: str
             continue
         cat, sub = categorizar(it.nombre, it.referencia, taxonomia, memoria, marca, defecto_por_marca)
         ref = it.referencia.upper() if doc.metodo == "ocr" else it.referencia
+        desc = it.nombre
+        if it.empaque:  # se deja constancia de la conversion de docenas a unidades
+            desc = f"{it.nombre} [factura: {it.empaque} → {int(it.cantidad) if it.cantidad == int(it.cantidad) else it.cantidad} und]"
         filas[k] = {"categoria": cat.strip(), "sub_categoria": sub.strip(), "referencia": ref,
                     "articulo": articulo_corto(it.nombre, marca, ref), "marca": marca,
-                    "cantidad": it.cantidad, "costo": round(it.costo, 2), "descripcion": it.nombre,
+                    "cantidad": it.cantidad, "costo": round(it.costo, 2), "descripcion": desc,
                     "ean": it.ean}
     return pd.DataFrame(list(filas.values()), columns=COLS_TABLA + ["ean"])
 
@@ -135,6 +138,9 @@ def problemas_tabla(df: pd.DataFrame, taxonomia: dict) -> list[str]:
     sin_marca = df[df["marca"].fillna("").astype(str).str.strip() == ""] if "marca" in df.columns else []
     if len(sin_marca):
         avisos.append(f"{len(sin_marca)} producto(s) sin marca")
+    doc = df[df["descripcion"].astype(str).str.contains(r"\[factura: .* → ", regex=True)]
+    if len(doc):
+        avisos.append(f"{len(doc)} línea(s) venían por docena: se pasaron a unidades (cantidad × 12, costo ÷ 12)")
     rep = df.groupby(df["referencia"].astype(str).str.upper())["descripcion"].nunique()
     rep = rep[(rep > 1) & (rep.index != "")]
     if len(rep):

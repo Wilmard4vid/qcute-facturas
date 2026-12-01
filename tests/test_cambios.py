@@ -83,8 +83,8 @@ def test_variantes_de_una_misma_referencia_no_se_mezclan():
     productos, _ = unificar(ls)
     assert len(productos) == 2
     por_nombre = {p.nombre: p for p in productos}
-    assert por_nombre["Base Bonita 00 - Ani-K - CA1862"].cantidades == {"ARRECIFE": 3, "LA 30": 2}
-    assert por_nombre["Base Bonita 01 - Ani-K - CA1862"].cantidades == {"ARRECIFE": 6}
+    assert por_nombre["BASE BONITA 00 - ANI-K - CA1862"].cantidades == {"ARRECIFE": 3, "LA 30": 2}
+    assert por_nombre["BASE BONITA 01 - ANI-K - CA1862"].cantidades == {"ARRECIFE": 6}
 
 
 def test_costo_distinto_no_duplica_y_avisa():
@@ -113,7 +113,7 @@ def test_no_se_pierde_informacion_detalle_y_descripcion_original():
     det = list(wb["Detalle por factura"].iter_rows(min_row=2, values_only=True))
     assert len(det) == 2
     assert {r[5] for r in det} == {desc}                     # descripcion completa conservada
-    assert {r[4] for r in det} == {"Camiseta Dama - Engol - ENG001"}
+    assert {r[4] for r in det} == {"CAMISETA DAMA - ENGOL - ENG001"}
     assert sum(r[7] for r in det) == 8
 
 
@@ -177,12 +177,12 @@ def test_facturas_reales_bambella_tres_locales():
     ("OSO CORAZON MOÑO 30CM", "LOVERS", "OSO0037-30LOV", "Oso Corazon Moño - Lovers - OSO0037-30LOV"),
 ])
 def test_nombre_corto(desc, marca, ref, esperado):
-    assert nombre_final(articulo_corto(desc, marca, ref), marca, ref) == esperado
+    assert nombre_final(articulo_corto(desc, marca, ref), marca, ref) == esperado.upper()
 
 
 def test_nombre_sin_marca_o_sin_referencia():
-    assert nombre_final("Caiman", "", "CAI-3901") == "Caiman - CAI-3901"
-    assert nombre_final("Pegas Salon Pro", "MAKA", "") == "Pegas Salon Pro - Maka"
+    assert nombre_final("Caiman", "", "CAI-3901") == "CAIMAN - CAI-3901"
+    assert nombre_final("Pegas Salon Pro", "MAKA", "") == "PEGAS SALON PRO - MAKA"
 
 
 # ---------------------------------------------------------------------------

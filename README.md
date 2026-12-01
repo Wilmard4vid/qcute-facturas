@@ -40,8 +40,8 @@ Las líneas en `UN` o sin unidad no se tocan.
 
 ### Nombres cortos
 
-El nombre del producto se arma como **Artículo - Marca - Referencia**, por ejemplo
-`Camiseta Dama - Engol - ENG001`. El artículo se propone solo a partir de la descripción del proveedor
+El nombre del producto se arma como **ARTÍCULO - MARCA - REFERENCIA** en mayúsculas, por ejemplo
+`CAMISETA DAMA - ENGOL - ENG001`. El artículo se propone solo a partir de la descripción del proveedor
 y se puede corregir en la columna “Artículo (nombre corto)”. La descripción completa se conserva en
 su propia columna y en la hoja `Detalle por factura`.
 

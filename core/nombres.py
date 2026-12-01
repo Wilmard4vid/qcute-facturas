@@ -81,10 +81,10 @@ def articulo_corto(descripcion: str, marca: str = "", referencia: str = "") -> s
 
     if not elegidas:  # no quedo nada util: primeras palabras de la descripcion original
         elegidas = [t for t in toks if not any(c.isdigit() for c in t)][:2] or toks[:1]
-    return " ".join(_titulo(p) for p in elegidas).strip()
+    return " ".join(elegidas).strip().upper()
 
 
 def nombre_final(articulo: str, marca: str, referencia: str) -> str:
-    """Articulo - Marca - Referencia (omite las partes vacias)."""
-    partes = [str(articulo or "").strip(), para_mostrar(marca), str(referencia or "").strip()]
-    return " - ".join(p for p in partes if p)
+    """ARTICULO - MARCA - REFERENCIA, todo en mayusculas (omite las partes vacias)."""
+    partes = [str(articulo or "").strip(), str(marca or "").strip(), str(referencia or "").strip()]
+    return " - ".join(p for p in partes if p).upper()
